@@ -21,7 +21,7 @@ export const radius = {
 // Soft card shadow (iOS uses shadow*, Android uses elevation)
 export const shadow = {
   card: {
-    shadowColor: '#19477A',
+    shadowColor: '#0E3B22',
     shadowOpacity: 0.08,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 6 },

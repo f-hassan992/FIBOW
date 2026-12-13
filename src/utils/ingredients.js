@@ -6,22 +6,22 @@ import { colors } from '../theme';
 export const INGREDIENT_GROUPS = [
   {
     group: 'Protein',
-    color: colors.primary,
+    color: colors.action,
     items: ['Eggs', 'Chicken', 'Tuna', 'Beans'],
   },
   {
     group: 'Veggies',
-    color: colors.accent,
+    color: colors.teal,
     items: ['Spinach', 'Tomato', 'Onion', 'Potato', 'Bell pepper'],
   },
   {
     group: 'Grains',
-    color: colors.action,
+    color: '#D9C3A0',
     items: ['Rice', 'Pasta', 'Bread', 'Tortilla'],
   },
   {
     group: 'Dairy',
-    color: '#A9C1DD',
+    color: colors.accent,
     items: ['Feta', 'Cheese', 'Milk', 'Yogurt'],
   },
 ];

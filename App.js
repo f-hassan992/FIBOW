@@ -20,7 +20,7 @@ import { KitchenProvider } from './src/context/KitchenContext';
 import KitchenScreen from './src/screens/KitchenScreen';
 import MealIdeasScreen from './src/screens/MealIdeasScreen';
 import MealDetailsScreen from './src/screens/MealDetailsScreen';
-import ShoppingListScreen from './src/screens/ShoppingListScreen';
+import SavingsScreen from './src/screens/SavingsScreen';
 import { colors, fonts, shadow } from './src/theme';
 import { TAB_BAR_HEIGHT, useTabBarOffset } from './src/utils/layout';
 
@@ -43,9 +43,9 @@ function MealsStack() {
   );
 }
 
-const TAB_ICONS = { Kitchen: 'nutrition', Meals: 'restaurant', List: 'cart' };
+const TAB_ICONS = { Kitchen: 'nutrition', Meals: 'restaurant', Savings: 'wallet' };
 
-// Floating dark-blue tab bar
+// Floating white tab bar
 function MainTabs() {
   const bottom = useTabBarOffset();
 
@@ -54,8 +54,8 @@ function MainTabs() {
       safeAreaInsets={{ bottom: 0 }}
       screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarActiveTintColor: colors.accent,
-        tabBarInactiveTintColor: '#C9D3E0',
+        tabBarActiveTintColor: colors.action,
+        tabBarInactiveTintColor: colors.tabInactive,
         tabBarLabelStyle: { fontFamily: fonts.bodySemiBold, fontSize: 11 },
         tabBarStyle: {
           position: 'absolute',
@@ -66,8 +66,10 @@ function MainTabs() {
           paddingTop: 8,
           paddingBottom: 8,
           borderRadius: 24,
-          borderTopWidth: 0,
-          backgroundColor: colors.header,
+          borderTopWidth: 1,
+          borderWidth: 1,
+          borderColor: colors.divider,
+          backgroundColor: colors.surface,
           ...shadow.card,
         },
         tabBarIcon: ({ color, focused }) => {
@@ -78,7 +80,7 @@ function MainTabs() {
     >
       <Tab.Screen name="Kitchen" component={KitchenScreen} />
       <Tab.Screen name="Meals" component={MealsStack} options={{ popToTopOnBlur: true }} />
-      <Tab.Screen name="List" component={ShoppingListScreen} />
+      <Tab.Screen name="Savings" component={SavingsScreen} />
     </Tab.Navigator>
   );
 }
@@ -106,7 +108,7 @@ export default function App() {
     <SafeAreaProvider>
       <KitchenProvider>
         <NavigationContainer theme={navTheme}>
-          <StatusBar style="light" />
+          <StatusBar style="dark" />
           <MainTabs />
         </NavigationContainer>
       </KitchenProvider>

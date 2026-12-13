@@ -9,9 +9,7 @@ const initialState = {
   time: { value: 30, unit: 'min' },  // time wheel
   eatOutPrice: 12,                   // savings calculator
   mealsPerWeek: 3,                   // savings calculator
-  shoppingList: [],                  // [{ id, name, recipeTitle, done }]
-  cookedCount: 0,
-  totalSaved: 0,
+  cookedMeals: [],                   // [{ id, title, saved, date }] for the Savings screen
 };
 
 // Every change to the state goes through one named action
@@ -28,7 +26,6 @@ function kitchenReducer(state, action) {
       };
     }
 
-    // Used by the "Cook with fewer ingredients" suggestion
     case 'SET_INGREDIENTS':
       return { ...state, selected: action.payload };
 
@@ -51,35 +48,16 @@ function kitchenReducer(state, action) {
     case 'SET_MEALS_PER_WEEK':
       return { ...state, mealsPerWeek: action.payload };
 
-    // payload: [{ name, recipeTitle }]; skips items already in the list
-    case 'ADD_TO_LIST': {
-      const existing = state.shoppingList.map((item) => item.name.toLowerCase());
-      const newItems = action.payload
-        .filter((item) => !existing.includes(item.name.toLowerCase()))
-        .map((item, index) => ({
-          id: `${item.name}-${Date.now()}-${index}`,
-          name: item.name,
-          recipeTitle: item.recipeTitle,
-          done: false,
-        }));
-      return { ...state, shoppingList: [...state.shoppingList, ...newItems] };
+    // payload: { title, saved } — saved below 0 counts as 0
+    case 'MARK_COOKED': {
+      const meal = {
+        id: String(Date.now()),
+        title: action.payload.title,
+        saved: Math.max(0, action.payload.saved),
+        date: Date.now(),
+      };
+      return { ...state, cookedMeals: [meal, ...(state.cookedMeals ?? [])] };
     }
-
-    case 'TOGGLE_LIST_ITEM':
-      return {
-        ...state,
-        shoppingList: state.shoppingList.map((item) =>
-          item.id === action.payload ? { ...item, done: !item.done } : item
-        ),
-      };
-
-    // payload: money saved on this meal (negative values count as 0)
-    case 'MARK_COOKED':
-      return {
-        ...state,
-        cookedCount: state.cookedCount + 1,
-        totalSaved: state.totalSaved + Math.max(0, action.payload),
-      };
 
     default:
       return state;
