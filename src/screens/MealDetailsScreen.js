@@ -47,7 +47,7 @@ export default function MealDetailsScreen({ navigation, route }) {
     <ScrollView style={styles.screen} contentContainerStyle={{ paddingBottom: bottomSpace }} showsVerticalScrollIndicator={false}>
       {/* Hero photo with a back button on top (position: absolute) */}
       <View style={styles.hero}>
-        {recipe.isQuickIdea ? (
+        {recipe.isQuickIdea && !recipe.image ? (
           <View style={styles.ideaHero}>
             <Ionicons name="sparkles" size={64} color={colors.primary} />
             <Text style={styles.ideaHeroText}>Made from what you have</Text>

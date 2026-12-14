@@ -20,7 +20,7 @@ export default function RecipeCard({ recipe, eatOutPrice, onPress, isBestMatch =
       style={({ pressed }) => [styles.card, pressed && { opacity: 0.85 }]}
     >
       <View style={styles.imageWrap}>
-        {recipe.isQuickIdea ? (
+        {recipe.isQuickIdea && !recipe.image ? (
           <View style={styles.ideaTile}>
             <Ionicons name="sparkles" size={34} color={colors.primary} />
           </View>

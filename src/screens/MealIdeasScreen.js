@@ -1,7 +1,8 @@
 // src/screens/MealIdeasScreen.js
-// Screen 2 (List): a FIBOW Quick Idea + simple meals from the API, shown in a FlatList
+// Screen 2 (List): a FIBOW Quick Idea + recipes from the API, shown in a FlatList
 
-import { View, FlatList, RefreshControl, StyleSheet } from 'react-native';
+import { View, Text, FlatList, RefreshControl, StyleSheet } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import BackButton from '../components/BackButton';
 import TitleCard from '../components/TitleCard';
@@ -11,11 +12,11 @@ import ErrorView from '../components/ErrorView';
 import EmptyState from '../components/EmptyState';
 import PrimaryButton from '../components/PrimaryButton';
 import useApiData from '../hooks/useApiData';
-import { searchRecipes } from '../services/spoonacular';
+import { findDishImage, searchRecipes } from '../services/spoonacular';
 import { useKitchen } from '../context/KitchenContext';
 import { createQuickIdea } from '../utils/quickIdea';
 import { useBottomSpace } from '../utils/layout';
-import { colors, spacing } from '../theme';
+import { colors, fonts, radius, spacing } from '../theme';
 
 const labelFor = (minutes) => (minutes >= 60 ? `${minutes / 60} hr` : `${minutes} min`);
 
@@ -30,20 +31,30 @@ export default function MealIdeasScreen({ navigation, route }) {
 
   // Custom hook: runs the API call and tracks loading / error
   const { data, loading, error, refetch } = useApiData(
-    () => (hasSearch ? searchRecipes(ingredients, minutes) : Promise.resolve([])),
+    () => (hasSearch ? searchRecipes(ingredients, minutes) : Promise.resolve({ recipes: [], longerOnly: false, maxTime: minutes })),
     [ingredients.join(','), minutes]
   );
 
-  // FIBOW Quick Idea: built instantly on the phone (no API call)
-  const quickIdea = hasSearch ? createQuickIdea(ingredients, minutes) : null;
-  const apiRecipes = !loading && !error && data ? data : [];
+  // FIBOW Quick Idea: made from exactly the user's ingredients (rules on the phone)
+  const idea = hasSearch ? createQuickIdea(ingredients) : null;
+
+  // ...and the API finds a photo that looks like it
+  const { data: ideaImage } = useApiData(
+    () => (idea ? findDishImage(idea.imageQuery, idea.mainIngredient) : Promise.resolve(null)),
+    [idea?.imageQuery]
+  );
+  const quickIdea = idea ? { ...idea, image: ideaImage ?? null } : null;
+  const apiRecipes = !loading && !error && data ? data.recipes : [];
+  const longerOnly = !loading && !error && !!data?.longerOnly;
   const meals = quickIdea ? [quickIdea, ...apiRecipes] : apiRecipes;
+  const firstApiIndex = quickIdea ? 1 : 0;
 
   const caption = () => {
     if (!hasSearch) return null;
-    if (loading) return 'Looking for more meals...';
+    if (loading) return 'Looking for recipes...';
+    if (longerOnly) return `Nothing ready in ${labelFor(minutes)}, so here are meals up to ${data.maxTime} min`;
     if (meals.length === 0) return `No meals ready in ${labelFor(minutes)}`;
-    return `${meals.length} ${meals.length === 1 ? 'meal' : 'meals'} ready in ${labelFor(minutes)} or less`;
+    return `${meals.length} ${meals.length === 1 ? 'meal' : 'meals'} ready in about ${labelFor(minutes)}`;
   };
 
   // Shown only when the list is completely empty
@@ -57,10 +68,7 @@ export default function MealIdeasScreen({ navigation, route }) {
     }
     if (loading || error) return null; // the footer shows these
     return (
-      <EmptyState
-        title="Let's make it easier"
-        message={`No meal is ready in ${labelFor(minutes)} with what you picked. Add a few more ingredients you have, like bread, cheese or eggs.`}
-      >
+      <EmptyState title="Let's make it easier" message="No recipe matches what you picked yet. Add a few more ingredients you have, like bread, cheese or eggs.">
         <PrimaryButton title="Add more ingredients" icon="add" onPress={() => navigation.navigate('Kitchen')} />
       </EmptyState>
     );
@@ -69,7 +77,7 @@ export default function MealIdeasScreen({ navigation, route }) {
   // Loading and errors appear under the Quick Idea, so the user always sees something
   const renderFooter = () => {
     if (!hasSearch) return null;
-    if (loading) return <LoadingView message="Finding more simple meals..." />;
+    if (loading) return <LoadingView message="Finding recipes for you..." />;
     if (error) return <View style={styles.footer}><ErrorView message={error} onRetry={refetch} /></View>;
     return null;
   };
@@ -92,12 +100,24 @@ export default function MealIdeasScreen({ navigation, route }) {
       data={meals}
       keyExtractor={(item) => String(item.id)}
       renderItem={({ item, index }) => (
-        <RecipeCard
-          recipe={item}
-          eatOutPrice={state.eatOutPrice}
-          isBestMatch={index === (quickIdea ? 1 : 0)}
-          onPress={() => navigation.navigate('MealDetails', { recipe: item })}
-        />
+        <View style={styles.itemWrap}>
+          {/* Note before longer recipes: the Quick Idea above is the "cook now" option */}
+          {longerOnly && index === firstApiIndex ? (
+            <View style={styles.notice}>
+              <Ionicons name="time-outline" size={18} color={colors.action} />
+              <Text style={styles.noticeText}>
+                No recipe is ready in {labelFor(minutes)}. These take up to {data.maxTime} min
+                {quickIdea ? ', or cook the FIBOW idea above right now.' : '.'}
+              </Text>
+            </View>
+          ) : null}
+          <RecipeCard
+            recipe={item}
+            eatOutPrice={state.eatOutPrice}
+            isBestMatch={index === firstApiIndex && !longerOnly}
+            onPress={() => navigation.navigate('MealDetails', { recipe: item })}
+          />
+        </View>
       )}
       ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
       ListHeaderComponent={header}
@@ -116,4 +136,14 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: spacing.xl },
   header: { gap: spacing.lg, marginBottom: spacing.lg },
   footer: { marginTop: spacing.md },
+  itemWrap: { gap: spacing.md },
+  notice: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.sm,
+    backgroundColor: colors.primarySoft,
+    borderRadius: radius.md,
+    padding: spacing.md,
+  },
+  noticeText: { flex: 1, fontFamily: fonts.bodySemiBold, fontSize: 14, lineHeight: 20, color: colors.primary },
 });

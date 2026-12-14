@@ -1,6 +1,6 @@
 // src/utils/quickIdea.js
-// "FIBOW Quick Idea": builds a simple meal from the user's ingredients with plain rules
-// (no AI, no API call). Used when real recipes are too complex or too slow.
+// "FIBOW Quick Idea": builds a simple meal from EXACTLY the user's ingredients with plain rules
+// (no AI, no API call). Always offered, so the user can cook now if longer recipes don't suit them.
 
 const BREADS = ['bread', 'tortilla'];
 const PROTEINS = ['tuna', 'chicken', 'eggs', 'beans'];
@@ -26,10 +26,9 @@ const joinNames = (list) =>
 
 /**
  * @param {string[]} ingredients - what the user selected, e.g. ['Tuna', 'Bread', 'Onion']
- * @param {number} maxMinutes - time the user has
  * @returns {object|null} a recipe-shaped object (same fields the screens already use) or null
  */
-export function createQuickIdea(ingredients, maxMinutes) {
+export function createQuickIdea(ingredients) {
   const items = ingredients.map((name) => name.toLowerCase());
   const has = (group) => items.filter((item) => group.includes(item));
 
@@ -44,6 +43,8 @@ export function createQuickIdea(ingredients, maxMinutes) {
 
   const steps = [];
   let title = '';
+  let imageQuery = ''; // short dish name used to find a matching photo with the API
+  let photoIngredient = ''; // backup photo: the ingredient that best shows the dish
   let minutes = 5;
   let used = [];
 
@@ -71,6 +72,8 @@ export function createQuickIdea(ingredients, maxMinutes) {
     const fillings = [...proteins, ...cheeses, ...veggies, ...others];
     used = [base, ...fillings];
     title = `${titleJoin(fillings)} ${base === 'tortilla' ? 'Wrap' : 'Sandwich'}`;
+    imageQuery = `${fillings[0]} ${base === 'tortilla' ? 'wrap' : 'sandwich'}`;
+    photoIngredient = fillings[0];
     prepSteps(fillings);
     const main = [...proteins, ...cheeses, ...others];
     const toppings = veggies;
@@ -83,6 +86,7 @@ export function createQuickIdea(ingredients, maxMinutes) {
     const extras = [...veggies, ...cheeses, ...proteins.filter((p) => p !== 'eggs'), ...others];
     used = ['eggs', ...extras];
     title = extras.length ? `${titleJoin(extras.slice(0, 2))} Omelette` : 'Simple Omelette';
+    imageQuery = extras.length ? `${extras[0]} omelette` : 'omelette';
     steps.push('Whisk the eggs with a pinch of salt.');
     const cookFirst = extras.filter((item) => !CHEESES.includes(item));
     if (cookFirst.length) steps.push(`Chop the ${joinNames(cookFirst)} and cook for 2 minutes in a pan with a little oil.`);
@@ -96,6 +100,8 @@ export function createQuickIdea(ingredients, maxMinutes) {
     const extras = [...proteins, ...veggies, ...cheeses, ...others];
     used = [grain, ...extras];
     title = `${capitalize(grain)} Bowl${extras.length ? ` with ${titleJoin(extras.slice(0, 2))}` : ''}`;
+    imageQuery = extras.length ? `${extras[0]} ${grain}` : `${grain} bowl`;
+    photoIngredient = extras[0] ?? grain;
     steps.push(grain === 'rice' ? 'Warm leftover cooked rice in a pan or microwave.' : 'Boil the pasta for 8 to 10 minutes, then drain.');
     minutes = grain === 'rice' ? 8 : 15;
     prepSteps(extras);
@@ -105,6 +111,7 @@ export function createQuickIdea(ingredients, maxMinutes) {
     // 4) Simple salad
     used = [...veggies, ...cheeses, ...proteins, ...others];
     title = `${titleJoin(used)} Salad`;
+    imageQuery = `${used[0]} salad`;
     const toChop = used.filter((item) => !CHEESES.includes(item));
     const cheese = used.filter((item) => CHEESES.includes(item));
     if (toChop.length) steps.push(`Wash and chop the ${joinNames(toChop)}.`);
@@ -115,13 +122,13 @@ export function createQuickIdea(ingredients, maxMinutes) {
     return null; // not enough to build a sensible meal
   }
 
-  if (minutes > maxMinutes) return null; // respect the user's time
-
   const cost = used.reduce((sum, item) => sum + (COST[item] ?? 0.5), 0);
 
   // Same shape as a Spoonacular recipe, so RecipeCard and MealDetails work without changes
   return {
     id: 'fibow-quick-idea',
+    imageQuery,
+    mainIngredient: photoIngredient || used[0],
     isQuickIdea: true,
     title,
     readyInMinutes: minutes,
